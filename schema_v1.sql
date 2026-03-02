@@ -1,0 +1,55 @@
+-- V1 minimal schema bootstrap (MySQL 8)
+CREATE TABLE IF NOT EXISTS sys_tenant (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant_code VARCHAR(64) NOT NULL UNIQUE,
+  tenant_name VARCHAR(128) NOT NULL,
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pm_project (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant_id BIGINT NOT NULL,
+  project_code VARCHAR(64) NOT NULL,
+  project_name VARCHAR(200) NOT NULL,
+  owner_id BIGINT NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  start_date DATE,
+  end_date DATE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_tenant_project_code (tenant_id, project_code),
+  KEY idx_tenant_status (tenant_id, status),
+  CONSTRAINT fk_project_tenant FOREIGN KEY (tenant_id) REFERENCES sys_tenant(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS pm_task (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant_id BIGINT NOT NULL,
+  project_id BIGINT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  assignee_id BIGINT,
+  status VARCHAR(32) NOT NULL,
+  priority VARCHAR(16) NOT NULL,
+  start_time DATETIME,
+  end_time DATETIME,
+  progress INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_tenant_project_status (tenant_id, project_id, status),
+  CONSTRAINT fk_task_project FOREIGN KEY (project_id) REFERENCES pm_project(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS wf_definition (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant_id BIGINT NOT NULL,
+  flow_code VARCHAR(64) NOT NULL,
+  flow_name VARCHAR(128) NOT NULL,
+  version INT NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  definition_json JSON NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_tenant_flow_version (tenant_id, flow_code, version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
